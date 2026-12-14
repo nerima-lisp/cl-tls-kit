@@ -41,7 +41,7 @@
             dontBuild = true;
             installPhase = ''
               mkdir -p "$out/share/common-lisp/source/cl-tls-kit"
-              cp -r cl-tls-kit.asd src t README.md LICENSE "$out/share/common-lisp/source/cl-tls-kit/"
+              cp -r cl-tls-kit.asd src t README.org LICENSE "$out/share/common-lisp/source/cl-tls-kit/"
             '';
             meta.license = pkgs.lib.licenses.mit;
           };
