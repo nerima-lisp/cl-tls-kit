@@ -3,8 +3,17 @@
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    cl-nix-forge = {
+      url = "github:nerima-lisp/cl-nix-forge/v0.8.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.orgsite.follows = "orgsite";
+    };
+    orgsite = {
+      url = "github:nerima-lisp/orgsite/v0.1.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     cl-weave = {
-      url = "github:nerima-lisp/cl-weave/v1.3.0";
+      url = "github:nerima-lisp/cl-weave/v1.7.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     # The crypto kit is consumed by the certificate verifier when available.
@@ -18,6 +27,8 @@
     {
       self,
       nixpkgs,
+      cl-nix-forge,
+      orgsite,
       cl-weave,
       cl-crypto-kit,
       ...
@@ -67,6 +78,12 @@
       );
       checks = forEachSystem (
         system: pkgs: {
+          docs = cl-nix-forge.lib.${system}.mkOrgsiteDocs {
+            root = ./docs;
+            orgsite = orgsite.packages.${system}.default;
+            pname = "cl-tls-kit-docs";
+            version = self.packages.${system}.default.version;
+          };
           default = pkgs.stdenvNoCC.mkDerivation {
             pname = "cl-tls-kit-tests";
             version = "0.5.2";
@@ -90,12 +107,7 @@
               mkdir -p "$HOME" "$XDG_CACHE_HOME"
               export OPENSSL="${pkgs.openssl}/bin/openssl"
               export CL_SOURCE_REGISTRY="$PWD//:${cl-crypto-kit.outPath}/:${pkgs.sbclPackages.alexandria}/:${pkgs.sbclPackages.global-vars}/:${pkgs.sbclPackages.trivial-features}/:${pkgs.sbclPackages.trivial-garbage}/:${pkgs.sbclPackages.bordeaux-threads}/"
-              ${pkgs.sbcl}/bin/sbcl --noinform --non-interactive \
-                --load t/crypto-provider-check.lisp
-              ${pkgs.sbcl}/bin/sbcl --noinform --non-interactive \
-                --eval '(require :asdf)' \
-                --eval '(asdf:load-system "cl-crypto-kit")' \
-                --eval '(asdf:test-system "cl-tls-kit")'
+              ${pkgs.sbcl}/bin/sbcl --script run-tests.lisp
               runHook postCheck
             '';
             installPhase = ''
@@ -122,12 +134,16 @@
             text = ''
               export OPENSSL="${pkgs.openssl}/bin/openssl"
               export CL_SOURCE_REGISTRY="$PWD//:${cl-crypto-kit.outPath}/:${pkgs.sbclPackages.alexandria}/:${pkgs.sbclPackages.global-vars}/:${pkgs.sbclPackages.trivial-features}/:${pkgs.sbclPackages.trivial-garbage}/:${pkgs.sbclPackages.bordeaux-threads}/"
-              sbcl --noinform --non-interactive --eval '(require :asdf)' --eval '(asdf:load-system "cl-crypto-kit")' --eval '(asdf:test-system "cl-tls-kit")'
+              sbcl --script run-tests.lisp
             '';
           };
         in
         {
           default = {
+            type = "app";
+            program = "${test}/bin/cl-tls-kit-test";
+          };
+          test = {
             type = "app";
             program = "${test}/bin/cl-tls-kit-test";
           };
